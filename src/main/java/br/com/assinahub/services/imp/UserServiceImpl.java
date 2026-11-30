@@ -76,7 +76,10 @@ public class UserServiceImpl implements UserService {
     }
 
     @Override
+    @Transactional
     public void delete(UUID userId) {
-
+        User user = userRepository.findById(userId)
+                .orElseThrow(()-> new ResourceNotFoundException("Usuário não encontrado"));
+        userRepository.delete(user);
     }
 }
