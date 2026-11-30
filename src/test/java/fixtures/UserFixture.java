@@ -2,6 +2,7 @@ package fixtures;
 
 import br.com.assinahub.dtos.user.UserRequestDTO;
 import br.com.assinahub.dtos.user.UserResponseDTO;
+import br.com.assinahub.dtos.user.UserUpdateDTO;
 import br.com.assinahub.entities.User;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -63,4 +64,17 @@ public final class UserFixture {
 
         return user;
     }
+
+    public static UserUpdateDTO updateDTO(){
+        return updateDTO(EMAIL, PHONE);
+    }
+
+    public static UserUpdateDTO updateDTO(String email, String phone){
+        return new UserUpdateDTO(
+                NAME,
+                email,
+                phone
+        );
+    }
+
 }
