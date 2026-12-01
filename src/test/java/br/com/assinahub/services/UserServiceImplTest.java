@@ -376,4 +376,40 @@ public class UserServiceImplTest {
             verifyNoInteractions(userMapper, passwordEncoder);
         }
     }
+
+    @Nested
+    @DisplayName("delete")
+    class Delete {
+
+        private static final UUID ID = UUID.randomUUID();
+
+        @Test
+        @DisplayName("should delete the user when it exists")
+        void shouldDeleteUserSuccessfully() {
+            User user = UserFixture.userEntity();
+
+            when(userRepository.findById(ID)).thenReturn(Optional.of(user));
+
+            userService.delete(ID);
+
+            InOrder inOrder = inOrder(userRepository);
+            inOrder.verify(userRepository).findById(ID);
+            inOrder.verify(userRepository).delete(user);
+
+            verifyNoMoreInteractions(userRepository);
+        }
+
+        @Test
+        @DisplayName("should throw ResourceNotFoundException and not delete when the user does not exist")
+        void shouldThrowWhenUserNotFound() {
+            when(userRepository.findById(ID)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> userService.delete(ID))
+                    .isInstanceOf(ResourceNotFoundException.class)
+                    .hasMessage("Usuário não encontrado");
+
+            verify(userRepository, never()).delete(any());
+            verifyNoMoreInteractions(userRepository);
+        }
+    }
 }
