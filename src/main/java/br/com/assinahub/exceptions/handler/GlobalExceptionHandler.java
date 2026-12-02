@@ -1,6 +1,7 @@
 package br.com.assinahub.exceptions.handler;
 
 import br.com.assinahub.exceptions.ConflictException;
+import br.com.assinahub.exceptions.ResourceNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,6 +15,19 @@ import java.util.Map;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ResourceNotFoundException.class)
+    public ResponseEntity<ApiError> resourceNotFoundHandler(ResourceNotFoundException ex,
+                                                            HttpServletRequest request){
+        HttpStatus status = HttpStatus.NOT_FOUND;
+        ApiError error = buildError(
+                status,
+                ex.getMessage(),
+                request,
+                null
+        );
+        return ResponseEntity.status(status).body(error);
+    }
 
     @ExceptionHandler(ConflictException.class)
     public ResponseEntity<ApiError> conflictExceptionHandler(ConflictException ex,
