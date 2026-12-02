@@ -1,4 +1,4 @@
-package br.com.assinahub.services;
+package br.com.assinahub.services.impl;
 
 import br.com.assinahub.dtos.user.UserRequestDTO;
 import br.com.assinahub.dtos.user.UserResponseDTO;
@@ -8,7 +8,6 @@ import br.com.assinahub.exceptions.ConflictException;
 import br.com.assinahub.exceptions.ResourceNotFoundException;
 import br.com.assinahub.mappers.UserMapper;
 import br.com.assinahub.repositories.UserRepository;
-import br.com.assinahub.services.imp.UserServiceImpl;
 import fixtures.UserFixture;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
@@ -99,7 +98,7 @@ public class UserServiceImplTest {
 
         @Test
         @DisplayName("Should create a user and encoding the password")
-        void shouldCreateUserSuccessfully(){
+        void shouldCreateUserSuccessfully() {
             UserRequestDTO request = UserFixture.userRequest();
             User user = UserFixture.userEntity();
             UserResponseDTO response = UserFixture.userResponse();
@@ -126,12 +125,12 @@ public class UserServiceImplTest {
 
         @Test
         @DisplayName("should throw ConflictException when the email already exists")
-         void shouldThrowWhenEmailAlreadyExists(){
+        void shouldThrowWhenEmailAlreadyExists() {
             UserRequestDTO request = UserFixture.userRequest("  ALEX@Gmail.com ", UserFixture.PHONE);
 
             when(userRepository.existsByEmail("alex@gmail.com")).thenReturn(true);
 
-            assertThatThrownBy(() ->userService.create(request))
+            assertThatThrownBy(() -> userService.create(request))
                     .isInstanceOf(ConflictException.class)
                     .hasMessage("Email já cadastrado");
 
@@ -142,13 +141,13 @@ public class UserServiceImplTest {
 
         @Test
         @DisplayName("Should throw ConflictException when the phone already exists")
-         void shouldThrowWhenPhoneAlreadyExists(){
+        void shouldThrowWhenPhoneAlreadyExists() {
             UserRequestDTO request = UserFixture.userRequest(UserFixture.EMAIL, " 11 99999 9999 ");
 
             when(userRepository.existsByEmail(UserFixture.EMAIL)).thenReturn(false);
             when(userRepository.existsByPhone("11999999999")).thenReturn(true);
 
-            assertThatThrownBy(()-> userService.create(request))
+            assertThatThrownBy(() -> userService.create(request))
                     .isInstanceOf(ConflictException.class)
                     .hasMessage("Telefone já cadastrado");
 
@@ -159,13 +158,13 @@ public class UserServiceImplTest {
 
     @Nested
     @DisplayName("findById")
-    class FindById{
+    class FindById {
 
         private final static UUID ID = java.util.UUID.randomUUID();
 
         @Test
         @DisplayName("should return the user when it exists")
-         void shouldReturnUserWhenFound(){
+        void shouldReturnUserWhenFound() {
             User user = UserFixture.userEntity();
             UserResponseDTO response = UserFixture.userResponse();
 
@@ -177,7 +176,7 @@ public class UserServiceImplTest {
 
         @Test
         @DisplayName("Throw a ResourceNotFoundException when the user is not found")
-         void shouldThrowWhenNotFound(){
+        void shouldThrowWhenNotFound() {
             when(userRepository.findById(ID)).thenReturn(Optional.empty());
 
             assertThatThrownBy(() -> userService.findById(ID))
@@ -187,7 +186,7 @@ public class UserServiceImplTest {
 
     @Nested
     @DisplayName("update")
-    class Update{
+    class Update {
 
         private static final UUID ID = UUID.randomUUID();
         private static final String CURRENT_EMAIL = "alex@email.com";
@@ -323,6 +322,7 @@ public class UserServiceImplTest {
             verify(userRepository, never()).existsByPhone(anyString());
             verify(userMapper).updateEntity(request, user);
         }
+
         @Test
         @DisplayName("should throw ConflictException when the new email belongs to another user")
         void shouldThrowWhenEmailBelongsToAnotherUser() {
@@ -374,6 +374,68 @@ public class UserServiceImplTest {
             verify(userRepository, never()).existsByPhone(anyString());
             verify(userRepository, never()).save(any());
             verifyNoInteractions(userMapper, passwordEncoder);
+        }
+
+        @Test
+        @DisplayName("should keep email and phone when they are null in the request")
+        void shouldKeepEmailAndPhoneWhenNull() {
+            UserUpdateDTO request = UserFixture.updateDTO(null, null);
+            User user = UserFixture.userEntity(CURRENT_EMAIL, CURRENT_PHONE);
+
+            when(userRepository.findById(ID)).thenReturn(Optional.of(user));
+            when(userRepository.save(user)).thenReturn(user);
+
+            userService.update(ID, request);
+
+            assertThat(user.getEmail()).isEqualTo(CURRENT_EMAIL);
+            assertThat(user.getPhone()).isEqualTo(CURRENT_PHONE);
+            verify(userRepository, never()).existsByEmail(anyString());
+            verify(userRepository, never()).existsByPhone(anyString());
+            verify(userMapper).updateEntity(request, user);
+        }
+        @Test
+        @DisplayName("should update only the phone when email is null")
+        void shouldUpdatePhoneAndKeepEmailWhenEmailIsNull() {
+            UserUpdateDTO request = UserFixture.updateDTO(null, NEW_PHONE);
+            User user = UserFixture.userEntity(CURRENT_EMAIL, CURRENT_PHONE);
+            UserResponseDTO response = UserFixture.userResponse();
+
+            when(userRepository.findById(ID)).thenReturn(Optional.of(user));
+            when(userRepository.existsByPhone(NEW_PHONE)).thenReturn(false);
+            when(userRepository.save(user)).thenReturn(user);
+            when(userMapper.toResponseDTO(user)).thenReturn(response);
+
+            UserResponseDTO result = userService.update(ID, request);
+
+            assertThat(result).isSameAs(response);
+            assertThat(user.getEmail()).isEqualTo(CURRENT_EMAIL);
+            assertThat(user.getPhone()).isEqualTo(NEW_PHONE);
+
+            verify(userRepository, never()).existsByEmail(anyString());
+            verify(userRepository).existsByPhone(NEW_PHONE);
+            verify(userMapper).updateEntity(request, user);
+        }
+        @Test
+        @DisplayName("should update only the email when phone is null")
+        void shouldUpdateEmailAndKeepPhoneWhenPhoneIsNull() {
+            UserUpdateDTO request = UserFixture.updateDTO(NEW_EMAIL, null);
+            User user = UserFixture.userEntity(CURRENT_EMAIL, CURRENT_PHONE);
+            UserResponseDTO response = UserFixture.userResponse();
+
+            when(userRepository.findById(ID)).thenReturn(Optional.of(user));
+            when(userRepository.existsByEmail(NEW_EMAIL)).thenReturn(false);
+            when(userRepository.save(user)).thenReturn(user);
+            when(userMapper.toResponseDTO(user)).thenReturn(response);
+
+            UserResponseDTO result = userService.update(ID, request);
+
+            assertThat(result).isSameAs(response);
+            assertThat(user.getEmail()).isEqualTo(NEW_EMAIL);
+            assertThat(user.getPhone()).isEqualTo(CURRENT_PHONE);
+
+            verify(userRepository).existsByEmail(NEW_EMAIL);
+            verify(userRepository, never()).existsByPhone(anyString());
+            verify(userMapper).updateEntity(request, user);
         }
     }
 

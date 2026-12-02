@@ -1,4 +1,4 @@
-package br.com.assinahub.services.imp;
+package br.com.assinahub.services.impl;
 
 import br.com.assinahub.dtos.user.UserRequestDTO;
 import br.com.assinahub.dtos.user.UserResponseDTO;
@@ -32,7 +32,7 @@ public class UserServiceImpl implements UserService {
         String email = requestDTO.email().trim().toLowerCase();
         String phone = requestDTO.phone().replaceAll("\\s+", "");
 
-        if (userRepository.existsByEmail(email)){
+        if (userRepository.existsByEmail(email)) {
             throw new ConflictException("Email já cadastrado");
         }
         if (userRepository.existsByPhone(phone)) {
@@ -48,7 +48,7 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserResponseDTO findById(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(()-> new ResourceNotFoundException("Usuário não encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
         return userMapper.toResponseDTO(user);
     }
 
@@ -79,7 +79,7 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public void delete(UUID userId) {
         User user = userRepository.findById(userId)
-                .orElseThrow(()-> new ResourceNotFoundException("Usuário não encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuário não encontrado"));
         userRepository.delete(user);
     }
 }
