@@ -134,4 +134,40 @@ public class UserControllerTest {
 
         }
     }
+
+    @Nested
+    @DisplayName("GET /users/id")
+    class FindById{
+
+        @Test
+        @DisplayName("should return 200 with the user")
+        void shouldReturn200() throws Exception {
+            when(userService.findById(ID)).thenReturn(UserFixture.userResponse());
+
+            mockMvc.perform(get("/users/{id}", ID))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value(ID.toString()))
+                    .andExpect(jsonPath("$.email").value(UserFixture.EMAIL));
+        }
+        @Test
+        @DisplayName("should return 404 when the user does not exist")
+        void shouldReturn404WhenNotFound() throws Exception {
+            when(userService.findById(ID)).thenThrow(new ResourceNotFoundException("Usuário não encontrado"));
+
+            mockMvc.perform(get("/users/{id}", ID))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.status").value(404))
+                    .andExpect(jsonPath("$.message").value("Usuário não encontrado"))
+                    .andExpect(jsonPath("$.path").value("/users/" + ID));
+        }
+        @Test
+        @DisplayName("should return 500 without leaking details on unexpected errors")
+        void shouldReturn500OnUnexpectedError() throws Exception {
+            when(userService.findById(ID)).thenThrow(new RuntimeException("boom"));
+
+            mockMvc.perform(get("/users/{id}", ID))
+                    .andExpect(status().isInternalServerError())
+                    .andExpect(jsonPath("$.message").value("Erro interno inesperado"));
+        }
+    }
 }
