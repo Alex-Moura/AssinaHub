@@ -77,16 +77,25 @@ public final class UserFixture {
         );
     }
 
-
     public static String createRequestJson(String email, String phone) {
         return """
                 {
-                "name":"%s",
-                "email":"%s",
-                "password":"%s",
-                "phone":"%s"
+                    "name":"%s",
+                    "email":"%s",
+                    "password":"%s",
+                    "phone":"%s"
                 }
                 """.formatted(NAME, email, PASSWORD, phone);
+    }
+
+    public static String updateRequestJson(String email, String phone) {
+        return """
+                {
+                    "name":"%s",
+                    "email":"%s",
+                    "phone":"%s"
+                }
+                """.formatted(UserFixture.NAME, email, phone);
     }
 
 }
